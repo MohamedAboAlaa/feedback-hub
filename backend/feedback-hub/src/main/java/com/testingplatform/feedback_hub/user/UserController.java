@@ -3,6 +3,7 @@ package com.testingplatform.feedback_hub.user;
 import com.testingplatform.feedback_hub.user.domain.User;
 import com.testingplatform.feedback_hub.user.dto.UserPublicResponse;
 import com.testingplatform.feedback_hub.user.dto.UserResponse;
+import com.testingplatform.feedback_hub.user.security.SecurityUser;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -21,8 +22,8 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping("/me")
-    public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal User currentUser) {
-        return ResponseEntity.ok(userService.getUserByPublicId(currentUser.getPublicId()));
+    public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal SecurityUser currentUser) {
+        return ResponseEntity.ok(userService.getUserByPublicId(currentUser.getUser().getPublicId()));
     }
 
     @GetMapping("/{publicId}")

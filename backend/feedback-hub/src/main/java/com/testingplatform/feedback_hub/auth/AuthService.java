@@ -8,6 +8,7 @@ import com.testingplatform.feedback_hub.user.UserRepository;
 import com.testingplatform.feedback_hub.user.domain.Role;
 import com.testingplatform.feedback_hub.user.domain.User;
 import com.testingplatform.feedback_hub.user.dto.UserRegisterRequest;
+import com.testingplatform.feedback_hub.user.security.SecurityUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -66,7 +67,7 @@ public class AuthService {
         extraClaims.put("publicId", user.getPublicId());
         extraClaims.put("role", user.getRole().name());
 
-        String jwtToken = jwtUtils.generateToken(extraClaims, user);
+        String jwtToken = jwtUtils.generateToken(extraClaims, new SecurityUser(user));
 
         return new AuthResponse(
                 jwtToken,
