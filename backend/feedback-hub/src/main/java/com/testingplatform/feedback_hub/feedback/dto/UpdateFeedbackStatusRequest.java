@@ -5,5 +5,6 @@ import jakarta.validation.constraints.NotNull;
 
 public record UpdateFeedbackStatusRequest (
         @NotNull(message = "Feedback status is required")
-        FeedbackStatus feedbackStatus
+        FeedbackStatus feedbackStatus,
+        String rejectionReason
 ) {}

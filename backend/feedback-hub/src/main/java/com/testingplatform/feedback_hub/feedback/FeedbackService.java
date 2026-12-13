@@ -11,6 +11,7 @@ import com.testingplatform.feedback_hub.project.domain.Project;
 import com.testingplatform.feedback_hub.user.UserRepository;
 import com.testingplatform.feedback_hub.user.domain.Role;
 import com.testingplatform.feedback_hub.user.domain.User;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -18,18 +19,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class FeedbackService {
     private static final int POINTS_REWARD_PER_RESOLVED_FEEDBACK = 10;
 
     private final FeedbackRepository feedbackRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
-
-    public FeedbackService(FeedbackRepository feedbackRepository, ProjectRepository projectRepository, UserRepository userRepository) {
-        this.feedbackRepository = feedbackRepository;
-        this.projectRepository = projectRepository;
-        this.userRepository = userRepository;
-    }
 
     @Transactional
     public FeedbackResponse createFeedback(String projectPublicId, CreateFeedbackRequest request, User currentTester) {
@@ -96,6 +92,10 @@ public class FeedbackService {
             throw new IllegalStateException("Cannot change status once feedback is already RESOLVED");
         }
 
+        if (oldStatus == FeedbackStatus.REJECTED) {
+            throw new IllegalStateException("Cannot change status once feedback is already REJECTED");
+        }
+
         if (oldStatus == newStatus) {
             return FeedbackResponse.fromEntity(feedback);
         }
@@ -104,6 +104,11 @@ public class FeedbackService {
             User tester = feedback.getTester();
             tester.setPoints(tester.getPoints() + POINTS_REWARD_PER_RESOLVED_FEEDBACK);
             userRepository.save(tester);
+        } else if (newStatus == FeedbackStatus.REJECTED) {
+            if(request.rejectionReason() == null || request.rejectionReason().isBlank()){
+                throw new IllegalArgumentException("Rejection reason is required when rejecting feedback");
+            }
+            feedback.setRejectionReason(request.rejectionReason().trim());
         }
 
         feedback.setStatus(newStatus);

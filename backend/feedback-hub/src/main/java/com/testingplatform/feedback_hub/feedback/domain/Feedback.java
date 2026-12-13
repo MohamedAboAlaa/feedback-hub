@@ -37,4 +37,7 @@ public class Feedback extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tester_id", nullable = false)
     private User tester;
+
+    @Column(name = "rejection_reason", length = 500)
+    private String rejectionReason;
 }

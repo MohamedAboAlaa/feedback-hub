@@ -16,7 +16,8 @@ public record FeedbackResponse (
         String projectPublicId,
         String projectTitle,
         UserPublicResponse tester,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String rejectionReason
 ) {
     public static FeedbackResponse fromEntity(Feedback feedback) {
         return new FeedbackResponse(
@@ -28,7 +29,8 @@ public record FeedbackResponse (
                 feedback.getProject().getPublicId(),
                 feedback.getProject().getTitle(),
                 UserPublicResponse.fromEntity(feedback.getTester()),
-                feedback.getCreatedAt()
+                feedback.getCreatedAt(),
+                feedback.getRejectionReason()
         );
     }
 }

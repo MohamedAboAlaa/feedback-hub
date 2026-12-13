@@ -72,7 +72,7 @@ class FeedbackServiceTest {
                 .tester(tester)
                 .build();
 
-        UpdateFeedbackStatusRequest request = new UpdateFeedbackStatusRequest(FeedbackStatus.RESOLVED);
+        UpdateFeedbackStatusRequest request = new UpdateFeedbackStatusRequest(FeedbackStatus.RESOLVED, "Your feedback is not right");
 
         when(feedbackRepository.findByPublicId("fb-123")).thenReturn(Optional.of(feedback));
 
