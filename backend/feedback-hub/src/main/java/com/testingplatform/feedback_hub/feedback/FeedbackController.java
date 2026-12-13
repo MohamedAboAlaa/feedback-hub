@@ -39,7 +39,7 @@ public class FeedbackController {
     public ResponseEntity<FeedbackResponse> createFeedback(
             @PathVariable String projectPublicId,
             @Valid @RequestBody CreateFeedbackRequest request,
-            @AuthenticationPrincipal User currentTester
+            @AuthenticationPrincipal(expression = "user") User currentTester
     ) {
         FeedbackResponse response = feedbackService.createFeedback(projectPublicId, request, currentTester);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -76,7 +76,7 @@ public class FeedbackController {
     public ResponseEntity<FeedbackResponse> updateFeedbackStatus(
             @PathVariable String publicId,
             @Valid @RequestBody UpdateFeedbackStatusRequest request,
-            @AuthenticationPrincipal User currentUser
+            @AuthenticationPrincipal(expression = "user") User currentUser
     ) {
         return ResponseEntity.ok(feedbackService.updateFeedbackStatus(publicId, request, currentUser));
     }
@@ -84,7 +84,7 @@ public class FeedbackController {
     @DeleteMapping("/feedbacks/{publicId}")
     public ResponseEntity<Void> deleteFeedback(
             @PathVariable String publicId,
-            @AuthenticationPrincipal User currentUser
+            @AuthenticationPrincipal(expression = "user") User currentUser
     ) {
         feedbackService.deleteFeedback(publicId, currentUser);
         return ResponseEntity.noContent().build();

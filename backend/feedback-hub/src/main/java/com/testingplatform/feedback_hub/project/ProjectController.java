@@ -38,7 +38,7 @@ public class ProjectController {
     @PostMapping
     public ResponseEntity<ProjectResponse> createProject(
             @Valid @RequestBody CreateProjectRequest request,
-            @AuthenticationPrincipal User currentUser
+            @AuthenticationPrincipal(expression = "user") User currentUser
     ) {
         ProjectResponse response = projectService.createProject(request, currentUser);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -56,7 +56,7 @@ public class ProjectController {
     @PageableAsQueryParam
     public ResponseEntity<Page<ProjectResponse>> getAllProjects(
             @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-            @AuthenticationPrincipal User currentUser
+            @AuthenticationPrincipal(expression = "user") User currentUser
     ) {
         return ResponseEntity.ok(projectService.getAllProjects(pageable, currentUser));
     }
@@ -79,7 +79,7 @@ public class ProjectController {
     public ResponseEntity<ProjectResponse> updateProject(
             @PathVariable String publicId,
             @Valid @RequestBody CreateProjectRequest request,
-            @AuthenticationPrincipal User currentUser
+            @AuthenticationPrincipal(expression = "user") User currentUser
     ) {
         return ResponseEntity.ok(projectService.updateProject(publicId, request, currentUser));
     }
@@ -88,7 +88,7 @@ public class ProjectController {
     public ResponseEntity<ProjectResponse> updateProjectStatus(
             @PathVariable String publicId,
             @RequestParam ProjectStatus status,
-            @AuthenticationPrincipal User currentUser
+            @AuthenticationPrincipal(expression = "user") User currentUser
     ) {
         return ResponseEntity.ok(projectService.updateProjectStatus(publicId, status, currentUser));
     }
@@ -96,7 +96,7 @@ public class ProjectController {
     @DeleteMapping("/{publicId}")
     public ResponseEntity<Void> deleteProject(
             @PathVariable String publicId,
-            @AuthenticationPrincipal User currentUser
+            @AuthenticationPrincipal(expression = "user") User currentUser
     ) {
         projectService.deleteProject(publicId, currentUser);
         return ResponseEntity.noContent().build();
