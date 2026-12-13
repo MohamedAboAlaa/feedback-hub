@@ -2,6 +2,7 @@ package com.testingplatform.feedback_hub.project;
 
 import com.testingplatform.feedback_hub.project.domain.Project;
 import com.testingplatform.feedback_hub.project.domain.ProjectStatus;
+import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -22,10 +23,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     Page<Project> findByDeveloperPublicId(String developerPublicId, Pageable pageable);
 
     @Override
+    @NonNull
     @EntityGraph(attributePaths = {"developer"})
-    Page<Project> findAll(Pageable pageable);
-
-    boolean existsByPublicIdAndDeveloperId(String publicId, Long developerId);
-
-    void deleteByPublicId(String publicId);
+    Page<Project> findAll(@NonNull Pageable pageable);
 }
