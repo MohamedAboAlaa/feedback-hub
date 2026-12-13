@@ -96,7 +96,6 @@ export function feedbackStatusLabel(
     OPEN: "Open",
     IN_PROGRESS: "In Progress",
     RESOLVED: "Resolved",
-    CLOSED: "Closed",
     REJECTED: "Rejected"
   }[status];
 }
@@ -116,5 +115,5 @@ export function projectStatusLabel(
 export function isFeedbackTerminal(
   status?: FeedbackStatus
 ): boolean {
-  return status === "RESOLVED";
+  return status === "RESOLVED" || status === "REJECTED";
 }

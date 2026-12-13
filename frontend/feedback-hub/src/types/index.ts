@@ -34,7 +34,6 @@ export type FeedbackStatus =
   | "OPEN"
   | "IN_PROGRESS"
   | "RESOLVED"
-  | "CLOSED"
   | "REJECTED";
 
 /* =========================
@@ -66,6 +65,7 @@ export interface AuthRequest {
 
 export interface UpdateFeedbackStatusRequest {
   feedbackStatus: FeedbackStatus;
+  rejectionReason?: string | null;
 }
 
 /* =========================
@@ -99,6 +99,7 @@ export interface FeedbackResponse {
   projectTitle?: string;
   tester?: UserPublicResponse;
   createdAt?: string;
+  rejectionReason?: string | null;
 }
 
 export interface AuthResponse {

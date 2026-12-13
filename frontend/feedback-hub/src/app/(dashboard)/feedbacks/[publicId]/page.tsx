@@ -182,6 +182,17 @@ export default function FeedbackDetailPage() {
           {feedback.description}
         </p>
 
+        {feedback.status === "REJECTED" && feedback.rejectionReason && (
+            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-red-700">
+                Rejection reason
+              </p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-red-800">
+                {feedback.rejectionReason}
+              </p>
+            </div>
+        )}
+
         <div className="mt-7 grid gap-4 border-t border-slate-100 pt-6 text-sm sm:grid-cols-2">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -243,11 +254,17 @@ export default function FeedbackDetailPage() {
         </div>
 
         {locked && (
-          <div className="mt-7 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium leading-6 text-emerald-800">
-            This feedback is RESOLVED and
-            permanently locked. Status changes and
-            deletion controls are disabled.
-          </div>
+            <div
+                className={`mt-7 rounded-xl border p-4 text-sm font-medium leading-6 ${
+                    feedback.status === "REJECTED"
+                        ? "border-red-200 bg-red-50 text-red-800"
+                        : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                }`}
+            >
+              This feedback is{" "}
+              {feedback.status === "REJECTED" ? "REJECTED" : "RESOLVED"} and
+              permanently locked. Status changes and deletion controls are disabled.
+            </div>
         )}
 
         {testerOwnsFeedback &&
