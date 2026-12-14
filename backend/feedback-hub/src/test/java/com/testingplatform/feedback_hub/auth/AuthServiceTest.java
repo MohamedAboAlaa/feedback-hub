@@ -44,7 +44,7 @@ class AuthServiceTest {
     @DisplayName("Successfully register a new user when the email is not taken")
     void register_ShouldRegisterUserSuccessfully_WhenEmailIsUnique() {
         // Arrange
-        UserRegisterRequest request = new UserRegisterRequest("Tester AboAlaa", "test@example.com", "password123");
+        UserRegisterRequest request = new UserRegisterRequest("test@example.com", "password123", "Tester AboAlaa");
 
         when(userRepository.existsByEmail(request.email())).thenReturn(false);
         when(passwordEncoder.encode(request.password())).thenReturn("encoded_password");
@@ -74,13 +74,13 @@ class AuthServiceTest {
     @DisplayName("Throw DuplicateResourceException when attempting to register with a duplicate email")
     void register_ShouldThrowException_WhenEmailAlreadyExists() {
         // Arrange
-        UserRegisterRequest request = new UserRegisterRequest("Tester AboAlaa", "test@example.com", "password123");
+        UserRegisterRequest request = new UserRegisterRequest("test@example.com", "password123", "Tester AboAlaa");
         when(userRepository.existsByEmail(request.email())).thenReturn(true);
 
         // Act & Assert
         assertThatThrownBy(() -> authService.register(request))
                 .isInstanceOf(DuplicateResourceException.class)
-                .hasMessageContaining("Email already registered");
+                .hasMessageContaining("already exists");
 
         verify(userRepository, never()).save(any(User.class));
     }

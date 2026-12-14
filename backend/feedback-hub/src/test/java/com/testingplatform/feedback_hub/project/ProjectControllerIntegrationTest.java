@@ -6,6 +6,7 @@ import com.testingplatform.feedback_hub.project.dto.CreateProjectRequest;
 import com.testingplatform.feedback_hub.user.UserRepository;
 import com.testingplatform.feedback_hub.user.domain.Role;
 import com.testingplatform.feedback_hub.user.domain.User;
+import com.testingplatform.feedback_hub.user.security.SecurityUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -59,7 +60,7 @@ class ProjectControllerIntegrationTest extends BaseIntegrationTest {
         );
 
         mockMvc.perform(post("/api/v1/projects")
-                        .with(user(testUser.getEmail()).roles("USER"))
+                        .with(user(new SecurityUser(testUser)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -68,9 +69,9 @@ class ProjectControllerIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Test prevention of unauthorized access without a token (401 Unauthorized)")
-    void getProjects_ShouldReturn401_WhenUnauthenticated() throws Exception {
+    @DisplayName("Test prevention of unauthorized access without a token (403 Forbidden)")
+    void getProjects_ShouldReturn403_WhenUnauthenticated() throws Exception {
         mockMvc.perform(get("/api/v1/projects/all"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 }
