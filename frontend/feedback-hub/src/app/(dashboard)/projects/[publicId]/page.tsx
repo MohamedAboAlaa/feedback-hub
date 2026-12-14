@@ -14,6 +14,7 @@ import {
   Loader2,
   MessageSquarePlus,
   Send,
+  ThumbsUp,
   Trash2,
   User
 } from "lucide-react";
@@ -32,7 +33,8 @@ import {
   FeedbackStatus,
   FeedbackType,
   ProjectResponse,
-  ProjectStatus
+  ProjectStatus,
+  VoteResponse
 } from "@/types";
 import {
   feedbackTypeLabel,
@@ -47,6 +49,37 @@ import { ResolveFeedbackModal } from "@/components/feedback/resolve-feedback-mod
 import { RejectFeedbackModal } from "@/components/feedback/reject-feedback-modal";
 import { FeedbackStatusBadge } from "@/components/feedback/status-badge";
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
+
+function isNotFoundError(error: unknown): boolean {
+    const e = error as {
+        status?: number;
+        response?: { status?: number };
+    } | undefined;
+
+    const status = e?.response?.status ?? e?.status;
+    if (status === 404) return true;
+
+    return getErrorMessage(error)
+        .toLowerCase()
+        .includes("not found");
+}
+
+function isStatusConflictError(error: unknown): boolean {
+    const e = error as {
+        status?: number;
+        response?: { status?: number };
+    } | undefined;
+
+    const status = e?.response?.status ?? e?.status;
+    if (status === 409 || status === 400) return true;
+
+    const message = getErrorMessage(error).toLowerCase();
+    return (
+        message.includes("only open") ||
+        message.includes("cannot delete feedback when status") ||
+        message.includes("status is")
+    );
+}
 
 const FEEDBACK_TYPES: FeedbackType[] = [
   "BUG",
@@ -82,6 +115,8 @@ export default function ProjectDetailPage() {
     user,
     refreshUser
   } = useAuth();
+
+  const [votingFeedbackId, setVotingFeedbackId] = useState<string | null>(null);
 
   const [
     project,
@@ -136,8 +171,13 @@ export default function ProjectDetailPage() {
   ] = useState(false);
 
   const [
-    deleteProjectOpen,
-    setDeleteProjectOpen
+      deleteFeedbackTarget,
+      setDeleteFeedbackTarget
+  ] = useState<FeedbackResponse | null>(null);
+
+  const [
+      deletingFeedback,
+      setDeletingFeedback
   ] = useState(false);
 
   const [
@@ -346,6 +386,9 @@ export default function ProjectDetailPage() {
           toast.error(
               getErrorMessage(error)
           );
+          if (isNotFoundError(error)) {
+              await loadFeedbacks();
+          }
         } finally {
           setChangingStatusId(null);
         }
@@ -436,6 +479,10 @@ export default function ProjectDetailPage() {
           toast.error(
               getErrorMessage(error)
           );
+          if (isNotFoundError(error)) {
+              setResolveTarget(null);
+              await loadFeedbacks();
+          }
         } finally {
           setResolveLoading(false);
         }
@@ -483,12 +530,90 @@ export default function ProjectDetailPage() {
                 toast.error(
                     getErrorMessage(error)
                 );
+                if (isNotFoundError(error)) {
+                    setRejectTarget(null);
+                    await loadFeedbacks();
+                }
             } finally {
                 setRejectLoading(false);
             }
         };
 
-  const updateProjectStatus =
+    const deleteFeedbackFromCard =
+        async () => {
+            if (
+                !deleteFeedbackTarget?.publicId ||
+                deleteFeedbackTarget.status !== "OPEN"
+            ) {
+                setDeleteFeedbackTarget(null);
+                return;
+            }
+
+            try {
+                setDeletingFeedback(true);
+
+                await feedbackApi.deleteFeedback(
+                    deleteFeedbackTarget.publicId
+                );
+
+                setFeedbacks((current) =>
+                    current.filter(
+                        (item) =>
+                            item.publicId !==
+                            deleteFeedbackTarget.publicId
+                    )
+                );
+
+                setDeleteFeedbackTarget(null);
+
+                toast.success("Feedback deleted.");
+            } catch (error) {
+                toast.error(getErrorMessage(error));
+
+                setDeleteFeedbackTarget(null);
+
+                if (
+                    isNotFoundError(error) ||
+                    isStatusConflictError(error)
+                ) {
+                    await loadFeedbacks();
+                }
+            } finally {
+                setDeletingFeedback(false);
+            }
+        };
+
+    const toggleVote =
+        async (feedback: FeedbackResponse) => {
+            if (!feedback.publicId) return;
+
+            try {
+                setVotingFeedbackId(feedback.publicId);
+
+                const result =
+                    await feedbackApi.toggleFeedbackVote(
+                        feedback.publicId
+                    );
+
+                setFeedbacks((current) =>
+                    current.map((item) =>
+                        item.publicId === feedback.publicId
+                            ? {
+                                ...item,
+                                votesCount: result.votesCount,
+                                votedByCurrentUser: result.voted
+                            }
+                            : item
+                    )
+                );
+            } catch (error) {
+                toast.error(getErrorMessage(error));
+            } finally {
+                setVotingFeedbackId(null);
+            }
+        };
+
+    const updateProjectStatus =
       async (
           status: ProjectStatus
       ) => {
@@ -515,35 +640,6 @@ export default function ProjectDetailPage() {
           toast.error(
               getErrorMessage(error)
           );
-        }
-      };
-
-  const deleteProject =
-      async () => {
-        if (!project?.publicId) {
-          return;
-        }
-
-        try {
-          setDeletingProject(true);
-
-          await projectsApi.deleteProject(
-              project.publicId
-          );
-
-          toast.success(
-              "Project deleted."
-          );
-
-          router.replace(
-              "/my-projects"
-          );
-        } catch (error) {
-          toast.error(
-              getErrorMessage(error)
-          );
-        } finally {
-          setDeletingProject(false);
         }
       };
 
@@ -662,19 +758,6 @@ export default function ProjectDetailPage() {
                     )}
                   </select>
                 </div>
-
-                <button
-                    type="button"
-                    onClick={() =>
-                        setDeleteProjectOpen(
-                            true
-                        )
-                    }
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50"
-                >
-                  <Trash2 size={17} />
-                  Delete Project
-                </button>
               </div>
           )}
         </section>
@@ -883,6 +966,25 @@ export default function ProjectDetailPage() {
                           changingStatusId ===
                           feedback.publicId;
 
+                      const isTester = Boolean(
+                          user?.publicId &&
+                          feedback.tester?.publicId &&
+                          user.publicId === feedback.tester.publicId
+                      );
+
+                        const canDelete =
+                            isTester && feedback.status === "OPEN";
+
+                        const voting =
+                            votingFeedbackId === feedback.publicId;
+
+                        const votingLocked =
+                            feedback.status === "RESOLVED" ||
+                            feedback.status === "REJECTED";
+
+                        const canVote =
+                            !isOwner && !votingLocked;
+
                       return (
                           <article
                               key={
@@ -963,6 +1065,32 @@ export default function ProjectDetailPage() {
                                 feedback.createdAt
                             )}
                           </span>
+                            {canVote && (
+                                <button
+                                    type="button"
+                                    onClick={() => toggleVote(feedback)}
+                                    disabled={voting}
+                                    aria-pressed={feedback.votedByCurrentUser ?? false}
+                                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition disabled:opacity-60 ${
+                                        feedback.votedByCurrentUser
+                                            ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+                                            : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+                                    }`}
+                                >
+                                    {voting ? (
+                                        <Loader2 size={14} className="animate-spin" />
+                                    ) : (
+                                        <ThumbsUp size={14} />
+                                    )}
+                                    {feedback.votesCount ?? 0}
+                                </button>
+                            )}
+
+                            {!canVote && (feedback.votesCount ?? 0) > 0 && (
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                                <ThumbsUp size={14} /> {feedback.votesCount}
+                                </span>
+                                    )}
                                 </div>
                               </div>
 
@@ -1038,6 +1166,20 @@ export default function ProjectDetailPage() {
                                     )}
                                   </div>
                               )}
+                                {!isOwner && canDelete && (
+                                    <div className="w-full lg:w-56">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setDeleteFeedbackTarget(feedback)
+                                            }
+                                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50"
+                                        >
+                                            <Trash2 size={17} />
+                                            Delete
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                           </article>
                       );
@@ -1072,23 +1214,20 @@ export default function ProjectDetailPage() {
             }}
             onConfirm={confirmReject}
         />
-
-        <ConfirmModal
-            open={deleteProjectOpen}
-            loading={deletingProject}
-            destructive
-            title="Delete Project"
-            message="Are you sure you want to permanently delete this project? This request will be sent to the backend immediately and cannot be undone from the frontend."
-            confirmLabel="Delete Project"
-            onCancel={() => {
-              if (!deletingProject) {
-                setDeleteProjectOpen(
-                    false
-                );
-              }
-            }}
-            onConfirm={deleteProject}
-        />
+          <ConfirmModal
+              open={deleteFeedbackTarget !== null}
+              loading={deletingFeedback}
+              destructive
+              title="Delete Feedback"
+              message="Are you sure you want to delete this feedback? This action cannot be undone."
+              confirmLabel="Delete Feedback"
+              onCancel={() => {
+                  if (!deletingFeedback) {
+                      setDeleteFeedbackTarget(null);
+                  }
+              }}
+              onConfirm={deleteFeedbackFromCard}
+          />
       </div>
   );
 }
