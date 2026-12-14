@@ -7,6 +7,8 @@ import {
 } from "react";
 import {
   ArrowLeft,
+  Loader2,
+  ThumbsUp,
   Trash2
 } from "lucide-react";
 import {
@@ -34,6 +36,8 @@ export default function FeedbackDetailPage() {
 
   const router = useRouter();
   const { user } = useAuth();
+
+  const [voting, setVoting] = useState(false);
 
   const publicId =
     params.publicId;
@@ -79,21 +83,37 @@ export default function FeedbackDetailPage() {
     load();
   }, [publicId]);
 
+  const toggleVote = async () => {
+    if (!feedback?.publicId) return;
+    try {
+      setVoting(true);
+      const result = await feedbackApi.toggleFeedbackVote(feedback.publicId);
+      setFeedback((current) =>
+          current
+              ? {
+                ...current,
+                votesCount: result.votesCount,
+                votedByCurrentUser: result.voted
+              }
+              : current
+      );
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setVoting(false);
+    }
+  };
+
   const deleteFeedback =
     async () => {
       if (!feedback?.publicId) {
         return;
       }
 
-      if (
-        isFeedbackTerminal(
-          feedback.status
-        )
-      ) {
+      if (feedback.status !== "OPEN") {
         toast.error(
-          "Resolved feedback is locked and cannot be deleted from this UI."
+            "Only feedback with OPEN status can be deleted."
         );
-
         setDeleteOpen(false);
         return;
       }
@@ -147,6 +167,10 @@ export default function FeedbackDetailPage() {
       feedback.status
     );
 
+  const canTesterDelete =
+      testerOwnsFeedback &&
+      feedback.status === "OPEN";
+
   return (
     <div className="mx-auto max-w-4xl">
       <Link
@@ -172,6 +196,28 @@ export default function FeedbackDetailPage() {
           <FeedbackStatusBadge
             status={feedback.status}
           />
+
+          {!locked && (
+              <button
+                  type="button"
+                  onClick={toggleVote}
+                  disabled={voting}
+                  aria-pressed={feedback.votedByCurrentUser ?? false}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition disabled:opacity-60 ${
+                      feedback.votedByCurrentUser
+                          ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+                          : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+                  }`}
+              >
+                {voting ? (
+                    <Loader2 size={14} className="animate-spin" />
+                ) : (
+                    <ThumbsUp size={14} />
+                )}
+                {feedback.votesCount ?? 0}
+              </button>
+          )}
+
         </div>
 
         <h1 className="mt-5 text-3xl font-black">
@@ -267,36 +313,32 @@ export default function FeedbackDetailPage() {
             </div>
         )}
 
-        {testerOwnsFeedback &&
-          !locked && (
+        {canTesterDelete && (
             <div className="mt-7 border-t border-slate-100 pt-6">
               <button
-                type="button"
-                onClick={() =>
-                  setDeleteOpen(true)
-                }
-                className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50"
+                  type="button"
+                  onClick={() => setDeleteOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50"
               >
                 <Trash2 size={17} />
                 Delete Feedback
               </button>
             </div>
-          )}
+        )}
+
       </article>
 
       <ConfirmModal
-        open={deleteOpen}
-        loading={deleting}
-        destructive
-        title="Delete Feedback"
-        message="Are you sure you want to delete this feedback?"
-        confirmLabel="Delete Feedback"
-        onCancel={() => {
-          if (!deleting) {
-            setDeleteOpen(false);
-          }
-        }}
-        onConfirm={deleteFeedback}
+          open={deleteOpen}
+          loading={deleting}
+          destructive
+          title="Delete Feedback"
+          message="Are you sure you want to delete this feedback? This action cannot be undone."
+          confirmLabel="Delete Feedback"
+          onCancel={() => {
+            if (!deleting) setDeleteOpen(false);
+          }}
+          onConfirm={deleteFeedback}
       />
     </div>
   );
