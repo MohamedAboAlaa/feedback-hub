@@ -82,17 +82,6 @@ public class ProjectService {
         return ProjectResponse.fromEntity(project);
     }
 
-    @Transactional
-    public void deleteProject(String publicId, User currentUser) {
-        Project project = findProjectByPublicIdOrThrow(publicId);
-
-        verifyOwnership(project, currentUser);
-
-        projectRepository.delete(project);
-    }
-
-    // --- Helper Methods ---
-
     private Project findProjectByPublicIdOrThrow(String publicId) {
         return projectRepository.findByPublicId(publicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + publicId));

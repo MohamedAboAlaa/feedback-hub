@@ -92,13 +92,4 @@ public class ProjectController {
     ) {
         return ResponseEntity.ok(projectService.updateProjectStatus(publicId, status, currentUser));
     }
-
-    @DeleteMapping("/{publicId}")
-    public ResponseEntity<Void> deleteProject(
-            @PathVariable String publicId,
-            @AuthenticationPrincipal(expression = "user") User currentUser
-    ) {
-        projectService.deleteProject(publicId, currentUser);
-        return ResponseEntity.noContent().build();
-    }
 }
