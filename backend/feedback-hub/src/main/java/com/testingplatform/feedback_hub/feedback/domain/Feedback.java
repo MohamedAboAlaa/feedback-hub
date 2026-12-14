@@ -4,6 +4,7 @@ import com.testingplatform.feedback_hub.common.audit.BaseEntity;
 import com.testingplatform.feedback_hub.project.domain.Project;
 import com.testingplatform.feedback_hub.user.domain.User;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
