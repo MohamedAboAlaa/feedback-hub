@@ -1,5 +1,7 @@
-package com.testingplatform.feedback_hub.feedback;
+package com.testingplatform.feedback_hub.feedback.controller;
 
+import com.testingplatform.feedback_hub.feedback.dto.VoteResponse;
+import com.testingplatform.feedback_hub.feedback.service.FeedbackService;
 import com.testingplatform.feedback_hub.feedback.domain.FeedbackStatus;
 import com.testingplatform.feedback_hub.feedback.dto.CreateFeedbackRequest;
 import com.testingplatform.feedback_hub.feedback.dto.FeedbackResponse;
@@ -50,26 +52,28 @@ public class FeedbackController {
     public ResponseEntity<Page<FeedbackResponse>> getFeedbacksByProject(
             @PathVariable String projectPublicId,
             @RequestParam(required = false) FeedbackStatus status,
-            @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+            @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @AuthenticationPrincipal(expression = "user") User currentUser
     ) {
         if (status != null) {
-            return ResponseEntity.ok(feedbackService.getFeedbacksByProjectAndStatus(projectPublicId, status, pageable));
+            return ResponseEntity.ok(feedbackService.getFeedbacksByProjectAndStatus(projectPublicId, status, pageable, currentUser));
         }
-        return ResponseEntity.ok(feedbackService.getFeedbacksByProject(projectPublicId, pageable));
+        return ResponseEntity.ok(feedbackService.getFeedbacksByProject(projectPublicId, pageable, currentUser));
     }
 
     @GetMapping("/feedbacks/{publicId}")
-    public ResponseEntity<FeedbackResponse> getFeedbackByPublicId(@PathVariable String publicId) {
-        return ResponseEntity.ok(feedbackService.getFeedbackByPublicId(publicId));
+    public ResponseEntity<FeedbackResponse> getFeedbackByPublicId(@PathVariable String publicId, @AuthenticationPrincipal(expression = "user") User currentUser) {
+        return ResponseEntity.ok(feedbackService.getFeedbackByPublicId(publicId, currentUser));
     }
 
     @GetMapping("/feedbacks/tester/{testerPublicId}")
     @PageableAsQueryParam
     public ResponseEntity<Page<FeedbackResponse>> getFeedbacksByTester(
             @PathVariable String testerPublicId,
-            @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+            @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @AuthenticationPrincipal(expression = "user") User currentUser
     ) {
-        return ResponseEntity.ok(feedbackService.getFeedbacksByTester(testerPublicId, pageable));
+        return ResponseEntity.ok(feedbackService.getFeedbacksByTester(testerPublicId, pageable, currentUser));
     }
 
     @PatchMapping("/feedbacks/{publicId}/status")
@@ -88,5 +92,14 @@ public class FeedbackController {
     ) {
         feedbackService.deleteFeedback(publicId, currentUser);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/feedbacks/{publicId}/vote")
+    public ResponseEntity<VoteResponse> toggleVote(
+            @PathVariable String publicId,
+            @AuthenticationPrincipal(expression = "user") User currentUser
+    ) {
+        VoteResponse response = feedbackService.toggleVote(publicId, currentUser);
+        return ResponseEntity.ok(response);
     }
 }

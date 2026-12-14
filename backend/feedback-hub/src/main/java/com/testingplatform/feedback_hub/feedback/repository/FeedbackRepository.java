@@ -1,4 +1,4 @@
-package com.testingplatform.feedback_hub.feedback;
+package com.testingplatform.feedback_hub.feedback.repository;
 
 import com.testingplatform.feedback_hub.feedback.domain.Feedback;
 import com.testingplatform.feedback_hub.feedback.domain.FeedbackStatus;
@@ -23,6 +23,4 @@ public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
 
     @EntityGraph(attributePaths = {"project", "tester"})
     Page<Feedback> findByTesterPublicId(String testerPublicId, Pageable pageable);
-
-    void deleteByPublicId(String publicId);
 }

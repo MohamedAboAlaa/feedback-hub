@@ -17,9 +17,11 @@ public record FeedbackResponse (
         String projectTitle,
         UserPublicResponse tester,
         LocalDateTime createdAt,
-        String rejectionReason
+        String rejectionReason,
+        long votesCount,
+        boolean votedByCurrentUser
 ) {
-    public static FeedbackResponse fromEntity(Feedback feedback) {
+    public static FeedbackResponse fromEntity(Feedback feedback, long votesCount, boolean votedByCurrentUser) {
         return new FeedbackResponse(
                 feedback.getPublicId(),
                 feedback.getTitle(),
@@ -30,7 +32,9 @@ public record FeedbackResponse (
                 feedback.getProject().getTitle(),
                 UserPublicResponse.fromEntity(feedback.getTester()),
                 feedback.getCreatedAt(),
-                feedback.getRejectionReason()
+                feedback.getRejectionReason(),
+                votesCount,
+                votedByCurrentUser
         );
     }
 }
