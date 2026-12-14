@@ -13,7 +13,7 @@ import {
   UpdateFeedbackStatusRequest,
   UserPublicResponse,
   UserRegisterRequest,
-  UserResponse
+  UserResponse, VoteResponse
 } from "@/types";
 
 function buildPaginationParams(
@@ -293,6 +293,16 @@ export const feedbackApi = {
           params: buildPaginationParams(pagination)
         }
       );
+
+    return data;
+  },
+
+  async toggleFeedbackVote(
+      publicId: string
+  ): Promise<VoteResponse> {
+    const { data } = await api.post<VoteResponse>(
+        `/feedbacks/${publicId}/vote`
+    );
 
     return data;
   }

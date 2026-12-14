@@ -100,6 +100,14 @@ export interface FeedbackResponse {
   tester?: UserPublicResponse;
   createdAt?: string;
   rejectionReason?: string | null;
+  votesCount?: number;
+  votedByCurrentUser?: boolean;
+}
+
+export interface VoteResponse {
+  feedbackPublicId: string;
+  voted: boolean;
+  votesCount: number;
 }
 
 export interface AuthResponse {
