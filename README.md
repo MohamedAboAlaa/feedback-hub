@@ -328,5 +328,4 @@ The repository contains development credentials in configuration and Compose fil
 - Stateless authentication — no server-side session.
 - `@AuthenticationPrincipal(expression = "user")` resolves the `User` entity directly from the `SecurityUser` principal.
 - Public user endpoints hide `ADMIN` users by returning 404.
-- 
 ```
