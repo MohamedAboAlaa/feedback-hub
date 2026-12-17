@@ -8,6 +8,8 @@
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?style=flat-square&logo=next.js)](https://nextjs.org/)
 [![Tests](https://img.shields.io/badge/tests-233%20passing-success?style=flat-square)](backend/feedback-hub/src/test)
 [![Coverage](https://img.shields.io/badge/coverage-98%25%20instructions%20%7C%2094%25%20branches-brightgreen?style=flat-square)](backend/feedback-hub/target/site/jacoco/index.html)
+[![CI](https://github.com/MohamedAboAlaa/feedback-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/MohamedAboAlaa/feedback-hub/actions/workflows/ci.yml)
+[![Docker Publish](https://github.com/MohamedAboAlaa/feedback-hub/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/MohamedAboAlaa/feedback-hub/actions/workflows/docker-publish.yml)
 
 Feedback Hub is a full-stack platform where developers publish live projects, testers submit actionable feedback, and project owners track feedback through a strict state machine until resolution. Resolving feedback awards the submitting tester 10 points, turning testing into a measurable contribution.
 
