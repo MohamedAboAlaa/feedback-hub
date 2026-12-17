@@ -111,7 +111,7 @@ export interface VoteResponse {
 }
 
 export interface AuthResponse {
-  token?: string;
+  accessToken?: string;
   publicId?: string;
   email?: string;
   fullName?: string;

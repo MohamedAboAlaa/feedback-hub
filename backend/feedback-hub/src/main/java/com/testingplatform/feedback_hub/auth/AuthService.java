@@ -2,7 +2,9 @@ package com.testingplatform.feedback_hub.auth;
 
 import com.testingplatform.feedback_hub.auth.dto.AuthRequest;
 import com.testingplatform.feedback_hub.auth.dto.AuthResponse;
+import com.testingplatform.feedback_hub.auth.dto.RefreshTokenRequest;
 import com.testingplatform.feedback_hub.common.exception.DuplicateResourceException;
+import com.testingplatform.feedback_hub.common.exception.ResourceNotFoundException;
 import com.testingplatform.feedback_hub.common.security.JwtUtils;
 import com.testingplatform.feedback_hub.user.UserRepository;
 import com.testingplatform.feedback_hub.user.domain.Role;
@@ -27,6 +29,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final AuthenticationManager authenticationManager;
+    private final RefreshTokenService refreshTokenService;
 
     @Transactional
     public AuthResponse register(UserRegisterRequest request) {
@@ -47,7 +50,7 @@ public class AuthService {
         return generateAuthResponse(savedUser);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse login(AuthRequest request) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
@@ -57,9 +60,21 @@ public class AuthService {
         );
 
         User user = userRepository.findByEmail(request.email())
-                .orElseThrow();
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", request.email()));
 
         return generateAuthResponse(user);
+    }
+
+    @Transactional
+    public AuthResponse refresh(RefreshTokenRequest request) {
+        RefreshToken rotatedFrom = refreshTokenService.rotateRefreshToken(request.refreshToken());
+        User user = rotatedFrom.getUser();
+        return generateAuthResponse(user);
+    }
+
+    @Transactional
+    public void logout(RefreshTokenRequest request) {
+        refreshTokenService.revokeToken(request.refreshToken());
     }
 
     private AuthResponse generateAuthResponse(User user) {
@@ -67,10 +82,12 @@ public class AuthService {
         extraClaims.put("publicId", user.getPublicId());
         extraClaims.put("role", user.getRole().name());
 
-        String jwtToken = jwtUtils.generateToken(extraClaims, new SecurityUser(user));
+        String accessToken = jwtUtils.generateToken(extraClaims, new SecurityUser(user));
+        String refreshToken = refreshTokenService.createRefreshToken(user);
 
         return new AuthResponse(
-                jwtToken,
+                accessToken,
+                refreshToken,
                 user.getPublicId(),
                 user.getEmail(),
                 user.getFullName(),

@@ -123,7 +123,7 @@ export function AuthProvider({
   const login = async (
     authResponse: AuthResponse
   ) => {
-    if (!authResponse.token) {
+    if (!authResponse.accessToken) {
       throw new Error(
         "The backend did not return a JWT token."
       );
@@ -131,10 +131,10 @@ export function AuthProvider({
 
     localStorage.setItem(
       TOKEN_STORAGE_KEY,
-      authResponse.token
+      authResponse.accessToken
     );
 
-    setToken(authResponse.token);
+    setToken(authResponse.accessToken);
 
     const currentUser =
       await usersApi.getCurrentUser();
