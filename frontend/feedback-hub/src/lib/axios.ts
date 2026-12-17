@@ -1,5 +1,6 @@
 import axios from "axios";
 
+const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api/v1';
 export const TOKEN_STORAGE_KEY = "feedback_hub_token";
 export const USER_STORAGE_KEY = "feedback_hub_user";
 
