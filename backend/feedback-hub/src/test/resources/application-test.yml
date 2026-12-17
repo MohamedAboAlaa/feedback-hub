@@ -1,0 +1,21 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+application:
+  security:
+    jwt:
+      secret-key: mK8YQlEGAFXW1LZgIzv8DttWMy+xs8Y6BOSqnUAtthU=
+      expiration-ms: 900000
+      refresh-token-expiration-ms: 604800000
+
+logging:
+  level:
+    root: WARN
+    com.testingplatform: INFO

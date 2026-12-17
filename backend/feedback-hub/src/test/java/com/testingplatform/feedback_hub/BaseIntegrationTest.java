@@ -1,29 +1,23 @@
 package com.testingplatform.feedback_hub;
 
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureMockMvc
-@Testcontainers
+@ActiveProfiles("test")
 public abstract class BaseIntegrationTest {
 
-    @Container
-    protected static final MySQLContainer<?> MYSQL_CONTAINER = new MySQLContainer<>("mysql:8.0")
-            .withDatabaseName("feedbackhub_test_db")
-            .withUsername("test_user")
-            .withPassword("test_pass");
+    @ServiceConnection
+    static final MySQLContainer<?> MYSQL;
 
-    @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", MYSQL_CONTAINER::getJdbcUrl);
-        registry.add("spring.datasource.username", MYSQL_CONTAINER::getUsername);
-        registry.add("spring.datasource.password", MYSQL_CONTAINER::getPassword);
-        registry.add("spring.flyway.enabled", () -> "true");
+    static {
+        MYSQL = new MySQLContainer<>("mysql:8.4").withReuse(true);
+        MYSQL.start();
+    }
+
+    static {
+        Runtime.getRuntime().addShutdownHook(new Thread(MYSQL::stop));
     }
 }

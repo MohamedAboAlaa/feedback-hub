@@ -29,16 +29,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // تعطيل CSRF لأننا نعتمد على Stateless JWT Authentication
                 .csrf(AbstractHttpConfigurer::disable)
-                // تفعيل إعدادات الـ CORS المحددة في Bean التالي تلقائياً
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // المسارات العامة (مفتوحة للجميع)
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        // أي مسار آخر يتطلب توكن JWT صالح
                         .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider)

@@ -23,7 +23,7 @@ spring:
 application:
   security:
     jwt:
-      secret-key: 5c3baf25e5820ad782f8a70ea894e2f40644b2e74f054431d86007c64c8eade4
+      secret-key: "${JWT_SECRET_KEY:ZmVlZGJhY2staHViLWRldi1vbmx5LXNlY3JldC1rZXk=}"
       expiration-ms: 900000
       refresh-token-expiration-ms: 604800000
 
