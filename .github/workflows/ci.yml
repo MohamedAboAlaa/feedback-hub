@@ -26,17 +26,15 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      # Pre-pull MySQL image so Testcontainers doesn't time out on first pull
-      - name: Pre-pull MySQL for Testcontainers
-        run: docker pull mysql:8.4
-
-      - name: Check Docker daemon
+      - name: Check Docker daemon & pre-pull MySQL
         run: |
           docker info
           docker pull mysql:8.4
 
       - name: Run tests (unit + integration)
         working-directory: backend/feedback-hub
+        env:
+          DOCKER_API_VERSION: "1.44"
         run: ./mvnw --batch-mode test
 
       - name: Upload JaCoCo coverage report
@@ -46,6 +44,7 @@ jobs:
           name: jacoco-report
           path: backend/feedback-hub/target/site/jacoco/
           retention-days: 7
+          if-no-files-found: ignore
 
       - name: Upload surefire reports (on failure)
         if: failure()
@@ -54,6 +53,7 @@ jobs:
           name: surefire-reports
           path: backend/feedback-hub/target/surefire-reports/
           retention-days: 7
+          if-no-files-found: ignore
 
   frontend:
     name: Frontend (Typecheck + Build)
@@ -102,8 +102,8 @@ jobs:
           context: backend/feedback-hub
           push: false
           tags: feedback-hub-backend:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
 
       - name: Build frontend image
         uses: docker/build-push-action@v5
@@ -113,5 +113,5 @@ jobs:
           tags: feedback-hub-frontend:ci
           build-args: |
             NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
