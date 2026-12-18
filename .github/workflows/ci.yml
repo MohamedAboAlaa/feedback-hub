@@ -36,7 +36,7 @@ jobs:
       - name: Run tests (unit + integration)
         working-directory: backend/feedback-hub
         env:
-          DOCKER_API_VERSION: "1.44"
+          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: ./mvnw --batch-mode test
 
       - name: Upload JaCoCo coverage report
