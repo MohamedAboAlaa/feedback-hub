@@ -30,6 +30,11 @@ jobs:
       - name: Pre-pull MySQL for Testcontainers
         run: docker pull mysql:8.4
 
+      - name: Check Docker daemon
+        run: |
+          docker info
+          docker pull mysql:8.4
+
       - name: Run tests (unit + integration)
         working-directory: backend/feedback-hub
         run: ./mvnw --batch-mode test
