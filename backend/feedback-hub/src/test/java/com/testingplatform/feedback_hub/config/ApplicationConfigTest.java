@@ -17,6 +17,7 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsPasswordService;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -77,18 +78,29 @@ class ApplicationConfigTest {
     }
 
     @Test
-    @DisplayName("authenticationProvider should be DaoAuthenticationProvider with encoder")
+    @DisplayName("authenticationProvider should be DaoAuthenticationProvider with delegating encoder")
     void authenticationProviderShouldBeConfigured() {
-        String encodedPassword = config.passwordEncoder().encode("password123");
+        PasswordEncoder passwordEncoder = config.passwordEncoder();
+        String encodedPassword = passwordEncoder.encode("password123");
+
         User user = User.builder()
                 .email("test@example.com")
                 .password(encodedPassword)
                 .fullName("Test User")
                 .role(Role.USER)
                 .build();
+
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
 
-        AuthenticationProvider provider = config.authenticationProvider();
+        UserDetailsService userDetailsService = config.userDetailsService();
+        UserDetailsPasswordService passwordService = config.userDetailsPasswordService(passwordEncoder);
+
+        AuthenticationProvider provider = config.authenticationProvider(
+                userDetailsService,
+                passwordEncoder,
+                passwordService
+        );
+
         assertThat(provider).isInstanceOf(DaoAuthenticationProvider.class);
 
         Authentication auth = provider.authenticate(
@@ -96,17 +108,18 @@ class ApplicationConfigTest {
         );
 
         assertThat(auth.isAuthenticated()).isTrue();
+        assertThat(encodedPassword).startsWith("{bcrypt}$2");
         verify(userRepository, atLeastOnce()).findByEmail("test@example.com");
     }
 
     @Test
-    @DisplayName("passwordEncoder should be BCryptPasswordEncoder")
+    @DisplayName("passwordEncoder should be DelegatingPasswordEncoder using bcrypt")
     void passwordEncoderShouldBeBCrypt() {
         PasswordEncoder encoder = config.passwordEncoder();
 
         assertThat(encoder).isNotNull();
         String encoded = encoder.encode("secret");
-        assertThat(encoded).startsWith("$2");
+        assertThat(encoded).startsWith("{bcrypt}$2");
         assertThat(encoder.matches("secret", encoded)).isTrue();
         assertThat(encoder.matches("wrong", encoded)).isFalse();
     }
