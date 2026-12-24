@@ -13,7 +13,7 @@ The Feedback Hub backend is a Java 21 / Spring Boot REST API that handles authen
 | Persistence | Spring Data JPA, Hibernate |
 | Database | MySQL Connector/J, MySQL 8 |
 | Migrations | Flyway Core and Flyway MySQL |
-| Security | Spring Security, BCrypt, JJWT 0.12.5 |
+| Security | Spring Security, delegating BCrypt password encoding, JJWT 0.12.5 |
 | API specification | Springdoc OpenAPI / Swagger UI |
 | Boilerplate reduction | Lombok |
 | Tests | JUnit 5, Mockito, MockMvc, Spring Security Test, Testcontainers MySQL |
@@ -61,7 +61,7 @@ com.testingplatform.feedback_hub
 - **DTO** — Java records define validated input contracts and safe response contracts, keeping JPA entities out of the API boundary.
 - **Domain/Entity** — Maps the database model using JPA annotations and enums.
 - **Common** — Holds reusable API response, auditing, exception, and JWT utilities.
-- **Config** — Configures Spring Security, BCrypt authentication, auditing, and OpenAPI metadata.
+- **Config** — Configures Spring Security's DAO authentication provider, password encoding and password upgrades, auditing, and OpenAPI metadata.
 
 ## Domain Model
 
@@ -75,7 +75,7 @@ Project (1) ─── receives ───< Feedback (many)
 
 | Entity | Description |
 |---|---|
-| `User` | Authenticated platform user with email, BCrypt hash, full name, role, and earned points. |
+| `User` | Authenticated platform user with email, BCrypt password hash, full name, role, and earned points. |
 | `Project` | A live project created by a developer; includes title, description, live URL, and lifecycle status. |
 | `Feedback` | A tester-submitted report attached to a project with type and workflow status. |
 | `BaseEntity` | Shared numeric ID, UUID `publicId`, created/updated timestamps, and audit-user fields. |
@@ -92,7 +92,9 @@ Project (1) ─── receives ───< Feedback (many)
 ## Security Design
 
 - Authentication uses email/password login with Spring Security's `AuthenticationManager`.
-- Passwords are stored as BCrypt hashes.
+- New passwords are encoded with a `DelegatingPasswordEncoder` using BCrypt and the `{bcrypt}` identifier prefix.
+- Existing unprefixed BCrypt hashes remain valid. The authentication provider uses BCrypt as its fallback for these hashes and, after successful authentication, saves an upgraded `{bcrypt}`-prefixed hash through `UserDetailsPasswordService`.
+- No database schema change or Flyway migration is needed for this format update; the password column accommodates both hash formats. Existing hashes are upgraded lazily when their users next log in successfully.
 - Successful registration and login return a signed JWT.
 - `JwtAuthenticationFilter` extracts `Authorization: Bearer <token>` and populates Spring Security's context.
 - Sessions are stateless and CSRF is disabled because authentication is token-based.
@@ -104,6 +106,8 @@ Project (1) ─── receives ───< Feedback (many)
   - A feedback author or admin can delete feedback.
   - Users cannot submit feedback on their own projects.
 - Resolving feedback awards the tester 10 points; a resolved item cannot change status again.
+
+The `ApplicationConfigTest` verifies the configured authentication provider accepts a password encoded by the delegating encoder and that newly encoded BCrypt hashes have the `{bcrypt}` prefix.
 
 ## API Endpoints
 
