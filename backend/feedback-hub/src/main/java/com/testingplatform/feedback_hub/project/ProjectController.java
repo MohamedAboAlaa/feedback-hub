@@ -4,6 +4,7 @@ import com.testingplatform.feedback_hub.project.domain.ProjectStatus;
 import com.testingplatform.feedback_hub.project.dto.CreateProjectRequest;
 import com.testingplatform.feedback_hub.project.dto.ProjectResponse;
 import com.testingplatform.feedback_hub.user.domain.User;
+import com.testingplatform.feedback_hub.user.security.SecurityUser;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,9 +39,12 @@ public class ProjectController {
     @PostMapping
     public ResponseEntity<ProjectResponse> createProject(
             @Valid @RequestBody CreateProjectRequest request,
-            @AuthenticationPrincipal(expression = "user") User currentUser
+            @AuthenticationPrincipal SecurityUser currentUser
     ) {
-        ProjectResponse response = projectService.createProject(request, currentUser);
+        if (currentUser == null || currentUser.getUser() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        ProjectResponse response = projectService.createProject(request, currentUser.getUser());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -56,9 +60,12 @@ public class ProjectController {
     @PageableAsQueryParam
     public ResponseEntity<Page<ProjectResponse>> getAllProjects(
             @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-            @AuthenticationPrincipal(expression = "user") User currentUser
+            @AuthenticationPrincipal SecurityUser currentUser
     ) {
-        return ResponseEntity.ok(projectService.getAllProjects(pageable, currentUser));
+        if (currentUser == null || currentUser.getUser() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(projectService.getAllProjects(pageable, currentUser.getUser()));
     }
 
     @GetMapping("/{publicId}")
@@ -79,17 +86,23 @@ public class ProjectController {
     public ResponseEntity<ProjectResponse> updateProject(
             @PathVariable String publicId,
             @Valid @RequestBody CreateProjectRequest request,
-            @AuthenticationPrincipal(expression = "user") User currentUser
+            @AuthenticationPrincipal SecurityUser currentUser
     ) {
-        return ResponseEntity.ok(projectService.updateProject(publicId, request, currentUser));
+        if (currentUser == null || currentUser.getUser() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(projectService.updateProject(publicId, request, currentUser.getUser()));
     }
 
     @PatchMapping("/{publicId}/status")
     public ResponseEntity<ProjectResponse> updateProjectStatus(
             @PathVariable String publicId,
             @RequestParam ProjectStatus status,
-            @AuthenticationPrincipal(expression = "user") User currentUser
+            @AuthenticationPrincipal SecurityUser currentUser
     ) {
-        return ResponseEntity.ok(projectService.updateProjectStatus(publicId, status, currentUser));
+        if (currentUser == null || currentUser.getUser() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(projectService.updateProjectStatus(publicId, status, currentUser.getUser()));
     }
 }
