@@ -41,6 +41,9 @@ public class ProjectController {
             @Valid @RequestBody CreateProjectRequest request,
             @AuthenticationPrincipal SecurityUser currentUser
     ) {
+        if (currentUser == null || currentUser.getUser() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         ProjectResponse response = projectService.createProject(request, currentUser.getUser());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -59,6 +62,9 @@ public class ProjectController {
             @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
             @AuthenticationPrincipal SecurityUser currentUser
     ) {
+        if (currentUser == null || currentUser.getUser() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         return ResponseEntity.ok(projectService.getAllProjects(pageable, currentUser.getUser()));
     }
 
@@ -82,6 +88,9 @@ public class ProjectController {
             @Valid @RequestBody CreateProjectRequest request,
             @AuthenticationPrincipal SecurityUser currentUser
     ) {
+        if (currentUser == null || currentUser.getUser() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         return ResponseEntity.ok(projectService.updateProject(publicId, request, currentUser.getUser()));
     }
 
@@ -91,6 +100,9 @@ public class ProjectController {
             @RequestParam ProjectStatus status,
             @AuthenticationPrincipal SecurityUser currentUser
     ) {
+        if (currentUser == null || currentUser.getUser() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         return ResponseEntity.ok(projectService.updateProjectStatus(publicId, status, currentUser.getUser()));
     }
 }
