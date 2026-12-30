@@ -7,6 +7,7 @@ import com.testingplatform.feedback_hub.feedback.dto.CreateFeedbackRequest;
 import com.testingplatform.feedback_hub.feedback.dto.FeedbackResponse;
 import com.testingplatform.feedback_hub.feedback.dto.UpdateFeedbackStatusRequest;
 import com.testingplatform.feedback_hub.user.domain.User;
+import com.testingplatform.feedback_hub.user.security.SecurityUser;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -41,9 +42,9 @@ public class FeedbackController {
     public ResponseEntity<FeedbackResponse> createFeedback(
             @PathVariable String projectPublicId,
             @Valid @RequestBody CreateFeedbackRequest request,
-            @AuthenticationPrincipal(expression = "user") User currentTester
+            @AuthenticationPrincipal SecurityUser currentTester
     ) {
-        FeedbackResponse response = feedbackService.createFeedback(projectPublicId, request, currentTester);
+        FeedbackResponse response = feedbackService.createFeedback(projectPublicId, request, currentTester.getUser());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -53,17 +54,17 @@ public class FeedbackController {
             @PathVariable String projectPublicId,
             @RequestParam(required = false) FeedbackStatus status,
             @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-            @AuthenticationPrincipal(expression = "user") User currentUser
+            @AuthenticationPrincipal SecurityUser currentUser
     ) {
         if (status != null) {
-            return ResponseEntity.ok(feedbackService.getFeedbacksByProjectAndStatus(projectPublicId, status, pageable, currentUser));
+            return ResponseEntity.ok(feedbackService.getFeedbacksByProjectAndStatus(projectPublicId, status, pageable, currentUser.getUser()));
         }
-        return ResponseEntity.ok(feedbackService.getFeedbacksByProject(projectPublicId, pageable, currentUser));
+        return ResponseEntity.ok(feedbackService.getFeedbacksByProject(projectPublicId, pageable, currentUser.getUser()));
     }
 
     @GetMapping("/feedbacks/{publicId}")
-    public ResponseEntity<FeedbackResponse> getFeedbackByPublicId(@PathVariable String publicId, @AuthenticationPrincipal(expression = "user") User currentUser) {
-        return ResponseEntity.ok(feedbackService.getFeedbackByPublicId(publicId, currentUser));
+    public ResponseEntity<FeedbackResponse> getFeedbackByPublicId(@PathVariable String publicId, @AuthenticationPrincipal SecurityUser currentUser) {
+        return ResponseEntity.ok(feedbackService.getFeedbackByPublicId(publicId, currentUser.getUser()));
     }
 
     @GetMapping("/feedbacks/tester/{testerPublicId}")
@@ -71,35 +72,35 @@ public class FeedbackController {
     public ResponseEntity<Page<FeedbackResponse>> getFeedbacksByTester(
             @PathVariable String testerPublicId,
             @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
-            @AuthenticationPrincipal(expression = "user") User currentUser
+            @AuthenticationPrincipal SecurityUser currentUser
     ) {
-        return ResponseEntity.ok(feedbackService.getFeedbacksByTester(testerPublicId, pageable, currentUser));
+        return ResponseEntity.ok(feedbackService.getFeedbacksByTester(testerPublicId, pageable, currentUser.getUser()));
     }
 
     @PatchMapping("/feedbacks/{publicId}/status")
     public ResponseEntity<FeedbackResponse> updateFeedbackStatus(
             @PathVariable String publicId,
             @Valid @RequestBody UpdateFeedbackStatusRequest request,
-            @AuthenticationPrincipal(expression = "user") User currentUser
+            @AuthenticationPrincipal SecurityUser currentUser
     ) {
-        return ResponseEntity.ok(feedbackService.updateFeedbackStatus(publicId, request, currentUser));
+        return ResponseEntity.ok(feedbackService.updateFeedbackStatus(publicId, request, currentUser.getUser()));
     }
 
     @DeleteMapping("/feedbacks/{publicId}")
     public ResponseEntity<Void> deleteFeedback(
             @PathVariable String publicId,
-            @AuthenticationPrincipal(expression = "user") User currentUser
+            @AuthenticationPrincipal SecurityUser currentUser
     ) {
-        feedbackService.deleteFeedback(publicId, currentUser);
+        feedbackService.deleteFeedback(publicId, currentUser.getUser());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/feedbacks/{publicId}/vote")
     public ResponseEntity<VoteResponse> toggleVote(
             @PathVariable String publicId,
-            @AuthenticationPrincipal(expression = "user") User currentUser
+            @AuthenticationPrincipal SecurityUser currentUser
     ) {
-        VoteResponse response = feedbackService.toggleVote(publicId, currentUser);
+        VoteResponse response = feedbackService.toggleVote(publicId, currentUser.getUser());
         return ResponseEntity.ok(response);
     }
 }
